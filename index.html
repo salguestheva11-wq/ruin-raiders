@@ -324,6 +324,11 @@ nav button { font-size: .92rem; }
 .qdone { font-size: .8rem; font-weight: 800; color: var(--muted); }
 #gQuest { font-family: var(--font-body); font-weight: 800; font-size: .72rem; text-align: center; max-width: 130px; color: #f4e4b8; text-shadow: 0 1px 3px #000; background: rgba(18,13,36,.6); border-radius: 8px; padding: 2px 6px; }
 #gQuest:empty { display: none; }
+#gQuest { pointer-events: auto; cursor: pointer; border: 2px solid transparent; font-family: var(--font-body); min-height: 28px; }
+#gQuest.ready { background: #1f6a48; border-color: #8fe8c0; color: #fff; animation: qpulse 1.2s ease-in-out infinite; }
+@keyframes qpulse { 50% { box-shadow: 0 0 0 4px rgba(143,232,192,.35); } }
+.ov .qpanel.ingame { width: min(100%, 440px); text-align: left; max-height: 62vh; overflow-y: auto; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px; }
+.ov .qpanel.ingame h2 { font-size: 1.05rem; }
 nav button { font-size: .98rem; }
 /* ---------- arme unique, niveau de classe, spécialisations ---------- */
 .slots { grid-template-columns: minmax(0, 1fr); }
@@ -345,6 +350,16 @@ nav button { font-size: .98rem; }
 .spec.lock { opacity: .55; cursor: default; }
 .spec:focus-visible { outline: 3px solid var(--xp); outline-offset: 2px; }
 .spec .btn, .spec span.btn { align-self: flex-start; margin-top: 4px; color: #2a1206; font-size: .9rem; }
+/* ---------- en-têtes compacts : or et jade tiennent sur mobile ---------- */
+.top { gap: 8px; }
+.top h1 { min-width: 0; }
+.purse { gap: 6px; flex: none; }
+.purse .gold { padding: 3px 10px 3px 6px; gap: 5px; font-size: 1.02rem; }
+.purse .coin { width: 17px; height: 17px; }
+.purse .gem { width: 13px; height: 13px; }
+.jadechip .plus { padding: 0 4px; font-size: .78rem; }
+@media (max-width: 400px) { h1 { font-size: 1.6rem; } }
+@media (max-width: 370px) { #home h1 { font-size: 1.25rem; } h1 { font-size: 1.4rem; } .purse .gold { font-size: .9rem; padding: 2px 8px 2px 5px; } .jadechip .plus { display: none; } }
 </style>
 
 <div id="app">
@@ -441,7 +456,7 @@ nav button { font-size: .98rem; }
   <section id="arsenal" class="screen" hidden>
     <header class="top">
       <h1>Arsenal</h1>
-      <div class="gold"><i class="coin"></i><b id="aGold">0</b></div>
+      <div class="purse"><div class="gold jadechip"><i class="gem"></i><b id="aJade">0</b></div><div class="gold"><i class="coin"></i><b id="aGold">0</b></div></div>
     </header>
     <div class="chips" id="aClasses"></div>
     <div class="slots" id="aSlots"></div>
@@ -489,7 +504,7 @@ nav button { font-size: .98rem; }
       <button class="btn small" id="gPause" type="button" aria-label="Pause">II</button>
     </div>
     <div id="gLoad"></div>
-    <div id="gMapBox"><canvas id="gMap" width="180" height="180" aria-label="Carte du monde"></canvas><div id="gZone"></div><div id="gQuest"></div></div>
+    <div id="gMapBox"><canvas id="gMap" width="180" height="180" aria-label="Carte du monde"></canvas><div id="gZone"></div><button id="gQuest" type="button" aria-label="Défis"></button></div>
     <button class="btn" id="gVillage" type="button" hidden>Gérer le village</button>
     <div class="ov" id="gOv" hidden>
       <h2 id="gOvT"></h2>
@@ -662,6 +677,7 @@ SR.SKINS = {
       pal2: {gi: '#2e2a40', giD: '#1c1a28', hakama: '#18162a', hakamaD: '#0c0b16', band: '#8a4ae0', bandD: '#5a2aa0', bow: '#3a3048', bowD: '#1c1828'}}
   ]
 };
+SR.fmtN = n => { n = Math.floor(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace('.', ',') + ' k' : String(n); };
 SR.skinOf = cls => { const d = SR.Save.data, id = (d.skins && d.skins[cls]) || 'base'; return SR.SKINS[cls].find(k => k.id === id) || SR.SKINS[cls][0]; };
 
 /* Produits en argent réel (prix TTC en euros). kind : once (une seule fois), pass (durée), jade (pack). */
@@ -1272,7 +1288,7 @@ function mStar() { /* étoile de shuriken, épaisseur 0.15 */
   for (let i = 0; i < 8; i++) { const a = pts[i], b = pts[(i + 1) % 8], nx = b[1] - a[1], nz = -(b[0] - a[0]), l = Math.hypot(nx, nz), n = [nx / l, 0, nz / l]; g.v([a[0], 0.075, a[1]], n); g.v([b[0], 0.075, b[1]], n); g.v([b[0], -0.075, b[1]], n); g.v([a[0], 0.075, a[1]], n); g.v([b[0], -0.075, b[1]], n); g.v([a[0], -0.075, a[1]], n); }
   return g;
 }
-const MESH = {sph: mSphere(2), sphL: mSphere(1), cyl: mCyl(14, 1), cyl6: mCyl(7, 1), fru: mCyl(14, 0.62), cone: mCyl(14, 0), pyr: mCyl(4, 0), tor: mTorus(16, 7, 0.16), box: mBox(), star: mStar(), oct: mSphere(0)};
+const MESH = {sph: mSphere(3), sphL: mSphere(2), cyl: mCyl(22, 1), cyl6: mCyl(10, 1), fru: mCyl(22, 0.62), cone: mCyl(20, 0), pyr: mCyl(4, 0), tor: mTorus(26, 10, 0.16), box: mBox(), star: mStar(), oct: mSphere(0)};
 
 /* Géométrie statique (sol, décors, village) avec couleur par sommet. a = émission (0 à 1). */
 class Geo {
@@ -1310,7 +1326,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec3 uSun, uSunCol, uSky, uGround, uFog, uCam; uniform float uNear, uFar, uShOn, uTime, uTexel; uniform sampler2D uShadow;
+uniform vec3 uSun, uSunCol, uSky, uGround, uFog, uCam; uniform float uNear, uFar, uShOn, uTime, uTexel; uniform sampler2D uShadow, uDetail;
+vec2 triUV(vec3 n, vec3 w) { vec3 a = abs(n); return a.y > 0.6 ? w.xz : (a.x > a.z ? w.zy : w.xy); }
 varying vec3 vN; varying vec4 vC; varying vec3 vW; varying vec4 vL;
 float shadowF() {
   if (uShOn < 0.5) return 1.0;
@@ -1328,6 +1345,11 @@ void main(){
   float f = smoothstep(uNear, uFar, distance(vW, uCam));
   if (uMode > 0.5) { gl_FragColor = vec4(mix(vC.rgb, uFog, f * 0.6), vC.a); return; }
   vec3 n = normalize(vN), base = vC.rgb; float emit = vC.a;
+  vec2 uv = triUV(n, vW);
+  vec4 dt = texture2D(uDetail, uv * 0.42), dm = texture2D(uDetail, uv * 0.055), dc = texture2D(uDetail, uv * 0.16);
+  float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b)), stone = 1.0 - smoothstep(0.06, 0.24, sat);
+  float bump = (dt.r - texture2D(uDetail, uv * 0.42 + uSun.xz * 0.012).r) * n.y;
+  if (emit < 0.2) base *= mix(0.84, 1.12, dt.r) * mix(0.9, 1.08, dm.g) * mix(1.0, mix(0.72, 1.0, dc.b), stone) * (1.0 + bump * 0.9);
   if (emit > 0.95) base *= 0.8 + 0.32 * sin(uTime * 2.0 + vW.x * 0.35 + vW.z * 0.25);
   if (emit > 0.24 && emit < 0.26) base += 0.08 * sin(uTime * 3.0 + vW.x * 1.7 + vW.z * 1.3);` + SHADE + `
   gl_FragColor = vec4(mix(col, uFog, f), 1.0);
@@ -1343,7 +1365,9 @@ const FS_D = `precision mediump float; void main(){ gl_FragColor = vec4(1.0); }`
 const FS_I = FS_HEAD + `varying float vF;
 void main(){
   float f = smoothstep(uNear, uFar, distance(vW, uCam));
-  vec3 n = normalize(vN), base = vC.rgb; float emit = vC.a;` + SHADE + `
+  vec3 n = normalize(vN), base = vC.rgb; float emit = vC.a;
+  vec4 dt = texture2D(uDetail, triUV(n, vW) * 1.6);
+  if (emit < 0.5) base *= mix(0.9, 1.08, dt.r) * mix(0.95, 1.04, dt.g);` + SHADE + `
   col = mix(col, vec3(1.0), vF);
   gl_FragColor = vec4(mix(col, uFog, f), 1.0);
 }`;
@@ -1377,6 +1401,30 @@ R3.init = function (canvas) {
     inst = gl.getExtension('ANGLE_instanced_arrays'); NATTR = Math.min(16, gl.getParameter(gl.MAX_VERTEX_ATTRIBS));
     for (const k in MESH) GPUM[k] = upload(MESH[k]);
     instBuf = gl.createBuffer(); TB.buf = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+    /* texture de détail générée au lancement (256 px, répétable) :
+       R = grain fin, G = taches moyennes, B = fissures de pierre (cellules) */
+    {
+      const N = 256, cvs = document.createElement('canvas'); cvs.width = cvs.height = N;
+      const g2 = cvs.getContext('2d'), img = g2.createImageData(N, N);
+      const tn = (x, y, p) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, h = (a, b) => hash2(((a % p) + p) % p, ((b % p) + p) % p + 777), ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; };
+      const C = 8, pts = []; for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) pts.push([(i + 0.15 + hash2(i, j + 31) * 0.7) / C, (j + 0.15 + hash2(i + 57, j) * 0.7) / C]);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const u = x / N, v = y / N, o = (y * N + x) * 4;
+        const r = 0.45 * tn(u * 64, v * 64, 64) + 0.35 * tn(u * 128, v * 128, 128) + 0.2 * tn(u * 32, v * 32, 32);
+        const gg = 0.6 * tn(u * 8, v * 8, 8) + 0.4 * tn(u * 16, v * 16, 16);
+        let f1 = 9, f2 = 9; const ci = Math.floor(u * C), cj = Math.floor(v * C);
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = ((ci + di) % C + C) % C, jj = ((cj + dj) % C + C) % C, pt = pts[jj * C + ii], px = pt[0] + Math.floor((ci + di) / C) * 0 + (ci + di - ii) / C, py = pt[1] + (cj + dj - jj) / C, dd = Math.hypot(u - px, v - py); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
+        const b = Math.min(1, (f2 - f1) * C * 3.2);
+        img.data[o] = r * 255; img.data[o + 1] = gg * 255; img.data[o + 2] = (0.35 + 0.65 * b) * 255; img.data[o + 3] = 255;
+      }
+      g2.putImageData(img, 0, 0);
+      const dtex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dtex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      gl.activeTexture(gl.TEXTURE0);
+    }
     if (gl.getExtension('WEBGL_depth_texture')) {
       try {
         progDS = compile(VS_DS, FS_D); progDI = compile(VS_DI, FS_D);
@@ -1484,7 +1532,7 @@ function propInto(g, p) {
 
 /* ----- sol en morceaux ----- */
 const CHK = 32, chunks = new Map();
-let STEP = 1.0;
+let STEP = 0.8;
 function buildChunk(cx, cz) {
   const g = new Geo(), x0 = cx * CHK, z0 = cz * CHK, n = Math.round(CHK / STEP), hs = new Float32Array((n + 1) * (n + 1)), cs = [], ns = [];
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) hs[j * (n + 1) + i] = H(x0 + i * STEP, z0 + j * STEP);
@@ -1503,7 +1551,7 @@ function buildChunk(cx, cz) {
   for (let gz = Math.floor(z0 / 6); gz < Math.floor((z0 + CHK) / 6); gz++) for (let gx = Math.floor(x0 / 6); gx < Math.floor((x0 + CHK) / 6); gx++) { const p = cellProp(gx, gz); if (p) propInto(g, p); }
   /* détails au sol */
   const dens = STEP > 1.3 ? 0.4 : 1;
-  for (let q = 0; q < 520 * dens; q++) {
+  for (let q = 0; q < 780 * dens; q++) {
     const x = x0 + hash2(cx * 977 + q, cz * 131) * CHK, z = z0 + hash2(cz * 733 + q, cx * 389) * CHK, zi = zoneAt(x, z, true), r = hash2(q, cx * 7 + cz * 13);
     const path = zi === 0 && (Math.hypot(x, z - 1.7) < 8 || Math.abs(x) < 2.4 || Math.abs(z) < 2.4);
     if (isLava(x, z) || Math.hypot(x - POND.x, z - POND.z) < POND.r + 0.5 || occl(x, z) > 0.7) continue;
@@ -1536,7 +1584,10 @@ function ensureChunks(px, pz, radius, budget) {
   while (chunks.size > 110) { const k = chunks.keys().next().value; free(chunks.get(k)); chunks.delete(k); }
   return list;
 }
-R3.setQuality = function (q) { STEP = q ? 1.0 : 1.6; shadowsOn = !!q; for (const ch of chunks.values()) free(ch); chunks.clear(); };
+R3.setQuality = function (q) { STEP = q ? 0.8 : 1.6; shadowsOn = !!q;
+  /* maillages plus ou moins détaillés selon la qualité */
+  MESH.sph = mSphere(q ? 3 : 2); MESH.sphL = mSphere(q ? 2 : 1);
+  if (gl) { for (const k of ['sph', 'sphL']) { free(GPUM[k]); GPUM[k] = upload(MESH[k]); } if (villageBuf) { free(villageBuf); villageBuf = null; } } for (const ch of chunks.values()) free(ch); chunks.clear(); };
 
 /* ====================== village (selon les niveaux des bâtiments) ====================== */
 let VOCC = [], villageBuf = null, villageSig = '', VLAMPS = [];
@@ -1910,7 +1961,7 @@ R3.render = function (G, dt) {
     gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform3f(p.u.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl);
     gl.uniform3fv(p.u.uSunCol, AMB.sun.map(v => v * 0.75)); gl.uniform3fv(p.u.uSky, AMB.sky); gl.uniform3fv(p.u.uGround, AMB.gr); gl.uniform3fv(p.u.uFog, AMB.fog);
     gl.uniform3f(p.u.uCam, eye[0], eye[1], eye[2]); gl.uniform1f(p.u.uNear, AMB.near); gl.uniform1f(p.u.uFar, AMB.far);
-    gl.uniformMatrix4fv(p.u.uLVP, false, LVP); gl.uniform1f(p.u.uShOn, useSh ? 1 : 0); gl.uniform1f(p.u.uTime, T); gl.uniform1f(p.u.uTexel, 1 / SHS); gl.uniform1i(p.u.uShadow, 0); }
+    gl.uniformMatrix4fv(p.u.uLVP, false, LVP); gl.uniform1f(p.u.uShOn, useSh ? 1 : 0); gl.uniform1f(p.u.uTime, T); gl.uniform1f(p.u.uTexel, 1 / SHS); gl.uniform1i(p.u.uShadow, 0); gl.uniform1i(p.u.uDetail, 1); }
   const A = progS.a, drawStatic = b => {
     gl.bindBuffer(gl.ARRAY_BUFFER, b.p); gl.enableVertexAttribArray(A.aP); gl.vertexAttribPointer(A.aP, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, b.n); gl.enableVertexAttribArray(A.aN); gl.vertexAttribPointer(A.aN, 3, gl.FLOAT, false, 0, 0);
@@ -2097,6 +2148,7 @@ function init(canvas) {
   cv.addEventListener('pointerup', endJoy);
   cv.addEventListener('pointercancel', endJoy);
   $('gPause').addEventListener('click', togglePause);
+  $('gQuest').addEventListener('click', e => { e.stopPropagation(); SR.Audio.unlock(); openQuests(); });
 }
 
 /* Crée le héros. prev : héros précédent dont on garde le niveau, l'XP, les améliorations et le niveau des armes. */
@@ -2201,10 +2253,18 @@ function togglePause() {
     state = 'paused'; pauseMenu();
   } else if (state === 'paused') { state = 'play'; SR.UI.hideOv(); last = performance.now(); }
 }
+/* Défis en plein combat : le jeu se met en pause le temps de récupérer les récompenses. */
+function openQuests() {
+  if (state !== 'play' && state !== 'paused') return;
+  state = 'paused'; joy = null;
+  SR.UI.showOv({title: 'Défis', html: '<div class="qpanel ingame" id="qListG"></div>', buttons: [{label: 'Reprendre le combat', fn: () => { state = 'paused'; togglePause(); }}]});
+  SR.Quests.render();
+}
 function pauseMenu() {
     const camNames = ['proche', 'moyenne', 'large'];
     SR.UI.showOv({title: 'Pause', text: inVillage ? 'Tu es au village, à l\'abri.' : 'Sac : ' + Math.floor(bag) + ' or. Rapporte-le au coffre du village pour le garder.', buttons: [
       {label: 'Reprendre', fn: togglePause},
+      {label: 'Défis' + (SR.Quests.claimable() ? ' (' + SR.Quests.claimable() + ' à récupérer)' : ''), cls: SR.Quests.claimable() ? 'green' : 'ghost', fn: openQuests},
       {label: 'Menu', cls: 'ghost', fn: () => cfg.onMenu && cfg.onMenu()},
       ...(inVillage ? [] : [{label: 'Rentrer au village (-30 % du sac)', cls: 'ghost danger', fn: teleportHome}]),
       ...(USE3D ? [
@@ -2774,6 +2834,7 @@ function setTxt(id, v) { if (hc[id] !== v) { hc[id] = v; $(id).textContent = v; 
 function updateHud() {
   setTxt('gLv', P.lvl); setTxt('gHpT', Math.max(0, Math.ceil(P.hp)) + ' / ' + P.maxhp);
   setTxt('gTm', Math.floor(bag)); setTxt('gKl', kills); setTxt('gZone', SR.ZONES[zone].name); setTxt('gQuest', SR.Quests.hud());
+  { const qb = $('gQuest'), rd = SR.Quests.claimable() > 0; if (qb.classList.contains('ready') !== rd) qb.classList.toggle('ready', rd); }
   const vb = $('gVillage'); if (vb.hidden === inVillage) vb.hidden = !inVillage;
   $('gHpF').style.width = Math.max(0, P.hp / P.maxhp * 100) + '%';
   $('gXpF').style.width = (P.xp / P.need * 100) + '%';
@@ -3536,7 +3597,7 @@ function draw() {
     ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(joy.x, joy.y, 44, 0, TAU); ctx.fill();
     ctx.globalAlpha = 0.8; ctx.fillStyle = '#ff7a3d'; ctx.beginPath(); ctx.arc(joy.cx, joy.cy, 20, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   }
-  const boss = E.filter(e => e.boss && Math.hypot(e.x - P.x, e.y - P.y) < 800).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+  const boss = E.filter(e => e.boss && (e.wb === undefined || e.aggro) && Math.hypot(e.x - P.x, e.y - P.y) < 800).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
   if (boss) {
     const bw = Math.min(cw - 40, 340), bx = (cw - bw) / 2, by = ch - 40;
     ctx.fillStyle = 'rgba(18,13,36,.8)'; ctx.fillRect(bx - 3, by - 3, bw + 6, 20);
@@ -3565,7 +3626,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-SR.Game = {init, start, stop, resize, togglePause, quit, suspend, resume, respawn, revive, raidNow: () => { if (!raid) startRaid(); }, get bosses() { return WB; }, get state() { return state; }, get bag() { return bag; }, set bag(v) { bag = v; }, get hero() { return P; }};
+SR.Game = {init, start, stop, resize, togglePause, quit, openQuests, suspend, resume, respawn, revive, raidNow: () => { if (!raid) startRaid(); }, get bosses() { return WB; }, get state() { return state; }, get bag() { return bag; }, set bag(v) { bag = v; }, get hero() { return P; }};
 })();
 
 /* village.js - le village : économie (production, stockage, bonus) et scène animée dessinée en canvas.
@@ -4117,7 +4178,7 @@ V.render = function () {
   const d = SR.Save.data;
   V.tick();
   if ($('vGold')) $('vGold').textContent = d.gold;
-  if ($('hGold')) $('hGold').textContent = d.gold;
+  if ($('hGold')) $('hGold').textContent = SR.fmtN(d.gold);
   V.refreshProd();
   const B = V.bonuses();
   $('vBonus').innerHTML = [
@@ -4295,9 +4356,9 @@ const QS = SR.Quests = {
   claimable() { const q = ensure(), s = STORY[q.story]; return (s && progOf(s, q.sp) >= s.n ? 1 : 0) + q.daily.filter(it => { const def = DAILY.find(x => x.id === it.id); return def && !it.c && it.p >= def.n; }).length; },
   badge() { const b = $('qDot'); if (b) { const n = QS.claimable(); b.hidden = !n; b.textContent = n; } },
   /* texte court pour le jeu */
-  hud() { const q = ensure(), s = STORY[q.story]; if (!s) return ''; const p = progOf(s, q.sp); return p >= s.n ? 'Quête terminée : ' + s.name + ' !' : s.name + ' · ' + p + ' / ' + s.n; },
+  hud() { const n = QS.claimable(); if (n) return n + (n > 1 ? ' récompenses prêtes' : ' récompense prête') + ' · toucher'; const q = ensure(), s = STORY[q.story]; if (!s) return 'Défis'; const p = progOf(s, q.sp); return p >= s.n ? 'Quête terminée : ' + s.name + ' !' : s.name + ' · ' + p + ' / ' + s.n; },
   render() {
-    const box = $('qList'); if (!box) return;
+    const boxes = [$('qList'), $('qListG')].filter(Boolean); if (!boxes.length) return;
     const q = ensure(), s = STORY[q.story], rw = r => [r.gold ? r.gold + ' or' : '', r.jade ? r.jade + ' jade' : '', r.weapon ? 'arme ' + SR.RARITIES[r.weapon].name : ''].filter(Boolean).join(' · ');
     const card = (title, desc, p, n, r, btn, cls) => '<div class="quest' + (cls || '') + '"><div class="qhead"><b></b><span class="qrw">' + rw(r) + '</span></div><p></p>' +
       '<div class="bar qbar"><i style="width:' + Math.min(100, p / n * 100) + '%"></i><em>' + p + ' / ' + n + '</em></div>' + btn + '</div>';
@@ -4308,10 +4369,9 @@ const QS = SR.Quests = {
     html += '<h2 class="qday">Quêtes du jour <span class="muted">· nouvelles dans ' + h + ' h ' + String(m).padStart(2, '0') + '</span></h2>';
     q.daily.forEach((it, i) => { const def = DAILY.find(x => x.id === it.id); if (!def) return; const p = Math.min(def.n, it.p);
       html += card(def.name, def.desc, p, def.n, def.r, it.c ? '<span class="qdone">Récupérée</span>' : p >= def.n ? '<button class="btn" type="button" data-qc="' + i + '">Récupérer</button>' : '', it.c ? ' done' : ''); });
-    box.innerHTML = html;
     /* titres et descriptions en texte simple */
     const items = [s, ...q.daily.map(it => DAILY.find(x => x.id === it.id))].filter(Boolean);
-    box.querySelectorAll('.quest').forEach((el, i) => { const def = items[i]; if (!def) return; el.querySelector('b').textContent = def.name; el.querySelector('p').textContent = def.desc; });
+    for (const box of boxes) { box.innerHTML = html; box.querySelectorAll('.quest').forEach((el, i) => { const def = items[i]; if (!def) return; el.querySelector('b').textContent = def.name; el.querySelector('p').textContent = def.desc; }); }
   }
 };
 })();
@@ -4456,7 +4516,7 @@ function renderHome() {
   if (homeTab === 'quests') SR.Quests.render();
   $('bPlay').textContent = SR.Game.state === 'menu' ? 'Reprendre l\'exploration' + (SR.Game.bag >= 1 ? ' · sac ' + Math.floor(SR.Game.bag) + ' or' : '') : 'Explorer le monde';
   SR.Village.tick(); SR.Village.refreshProd();
-  $('hGold').textContent = d.gold; $('hJade').textContent = d.jade || 0;
+  $('hGold').textContent = SR.fmtN(d.gold); $('hJade').textContent = SR.fmtN(d.jade);
   renderClasses();
   $('hSlots').innerHTML = slotHtml();
   $('sTime').textContent = fmt(d.best.time); $('sKills').textContent = d.best.kills; $('sBoss').textContent = d.best.boss; $('sRuns').textContent = d.runs;
@@ -4473,7 +4533,7 @@ function sortedInv() {
 function renderArsenal() {
   const d = SR.Save.data, pool = curC().weapons;
   renderClasses();
-  $('aGold').textContent = d.gold;
+  $('aGold').textContent = SR.fmtN(d.gold); $('aJade').textContent = SR.fmtN(d.jade);
   $('aSlots').innerHTML = slotHtml();
   $('aCount').textContent = d.inv.length + ' armes · ' + curC().name;
   $('bFuse').textContent = fuseMode ? 'Terminer' : 'Fusion';
@@ -4711,7 +4771,7 @@ function openJade(title, desc, cost, fn) {
 }
 function renderShop() {
   const d = SR.Save.data, now = Date.now(), prem = SR.premium();
-  $('sJade').textContent = d.jade || 0; $('sGold').textContent = d.gold;
+  $('sJade').textContent = SR.fmtN(d.jade); $('sGold').textContent = SR.fmtN(d.gold);
   $('demoBar').hidden = SR.Pay.mode !== 'demo';
   const st = SR.PRODUCTS.find(p => p.id === 'starter'), bl = SR.PRODUCTS.find(p => p.id === 'blessing'), today = new Date().toISOString().slice(0, 10);
   let html = '';
@@ -4785,6 +4845,7 @@ UI.init = function () {
   });
   $('bFuse').addEventListener('click', () => { fuseMode = !fuseMode; fuseSel = []; renderArsenal(); });
   $('bDoFuse').addEventListener('click', doFuse);
+  $('gOv').addEventListener('click', e => { const b = e.target.closest('[data-qc]'); if (b) SR.Quests.claim(b.dataset.qc === 'story' ? 'story' : 'daily', +b.dataset.qc); });
   $('qList').addEventListener('click', e => { const b = e.target.closest('[data-qc]'); if (b) SR.Quests.claim(b.dataset.qc === 'story' ? 'story' : 'daily', +b.dataset.qc); });
   $('sheet').addEventListener('click', e => {
     if (e.target === $('sheet')) return closeSheet();
